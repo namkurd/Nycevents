@@ -24,6 +24,7 @@ import { Event, HIDE_REASONS, type CollectResult, type RawEvent, type SourceId }
 import { buildStops, loadStops } from './transit/build-stops.ts';
 import { homeConfig, scoreTransit } from './transit/home.ts';
 import { withStatedPrice } from './lib/price.ts';
+import { enrichTeasers } from './enrich.ts';
 
 
 const ROOT = process.cwd();
@@ -131,6 +132,13 @@ export async function run(): Promise<void> {
   const ordered = [...results].sort((a, b) => (a.source === 'fomo' ? -1 : b.source === 'fomo' ? 1 : 0)).flatMap(r => r.events);
   const fomoEvents = results.find(r => r.source === 'fomo')?.events ?? [];
   const { events: merged, merged: foldCount } = dedupe([...ordered, ...extracted.events], venueIndex(locations, fomoEvents));
+
+  // Teaser descriptions ("…"): read the fuller summary from each event's own page (next 14 days).
+  if (process.env.NYC_SKIP_ENRICH !== '1') {
+    const t0 = Date.now();
+    const r = await enrichTeasers(merged, { from: today, to: addDays(today, 13) });
+    console.log(`descriptions ${r.improved} teasers lengthened from ${r.tried} event pages on ${r.hosts} sites in ${Math.round((Date.now() - t0) / 1000)}s${r.stoppedEarly ? ' (time budget reached)' : ''}`);
+  }
 
   // Transit + score + id + validation.
   const home = homeConfig();

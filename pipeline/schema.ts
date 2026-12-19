@@ -39,7 +39,7 @@ const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 export const Event = z.object({
   id: z.string().regex(/^[0-9a-f]{12}$/),
   title: z.string().min(1),
-  description: z.string().max(400).optional(),
+  description: z.string().max(800).optional(),
   start: z.string().regex(isoDateTime),
   end: z.string().regex(isoDateTime).optional(),
   allDay: z.boolean(),

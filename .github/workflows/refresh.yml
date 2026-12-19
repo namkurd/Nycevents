@@ -33,7 +33,7 @@ jobs:
           if git fetch -q --depth 1 origin data 2>/dev/null && git show FETCH_HEAD:index.json > /tmp/ix.json 2>/dev/null; then
             built=$(node -e "const d=new Date(require('/tmp/ix.json').generatedAt);console.log(d.toLocaleDateString('en-CA',{timeZone:'America/New_York'}))")
             today=$(TZ=America/New_York date +%F)
-            if [ "$built" = "$today" ]; then echo "Listings for $today already built; nothing to do."; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+            if [ "${{ github.event_name }}" = "schedule" ] && [ "$built" = "$today" ]; then echo "Listings for $today already built; nothing to do."; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
           fi
 
       - uses: actions/setup-node@v4

@@ -241,6 +241,7 @@ button.pill[aria-pressed="true"] { border-color: currentColor; }
 .drawer .when { font-family: var(--font-mono); font-size: 13px; }
 .drawer .close { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); }
 .drawer .desc { color: var(--ink); font-size: 14px; line-height: 1.5; max-width: 62ch; }
+.drawer .more-link { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .drawer .meta { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
 .drawer .meta a { color: var(--accent); }
 .drawer .actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1095,7 +1096,8 @@ button.pill[aria-pressed="true"] { border-color: currentColor; }
       el('div', { class: 'actions top' },
         el('a', { class: 'btn primary', href: googleUrl(e), target: '_blank', rel: 'noopener', text: 'Add to Google Calendar' }),
         el('a', { class: 'btn', href: e.url, target: '_blank', rel: 'noopener', text: 'Go to Event Page' })),
-      e.description ? el('div', { class: 'desc', text: e.description }) : null,
+      e.description ? el('div', { class: 'desc' }, e.description,
+        /(\.\.\.|…)\s*$/.test(e.description) ? el('a', { class: 'more-link', href: e.url, target: '_blank', rel: 'noopener', text: ' Read the full description ↗' }) : null) : null,
       el('div', { class: 'section-label', text: 'Your plan' }),
       el('div', { class: 'status three' }, statusBtn('interested', 'Interested'), statusBtn('going', 'Going'), el('button', { class: 'pass', 'aria-pressed': String(mine.s === 'pass'), disabled: !S.canWrite, title: 'Hide this for both of you and show fewer like it', onclick: () => { const undo = mine.s === 'pass'; setMark(e, { s: undo ? undefined : 'pass', n: myMark(e.id)?.n }); if (!undo) { closeDrawer(); toast('Hidden. Similar events will rank lower.'); } }, text: 'Not for us' })),
       note,

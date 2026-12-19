@@ -29,7 +29,7 @@ function cachePath(url: string): string {
   return join(process.cwd(), 'data', 'raw', 'http', nyToday(), createHash('sha1').update(url).digest('hex').slice(0, 16));
 }
 
-export async function getText(url: string, opts: { accept?: string } = {}): Promise<string> {
+export async function getText(url: string, opts: { accept?: string; timeoutMs?: number } = {}): Promise<string> {
   const cached = cachePath(url);
   if (process.env.NYC_USE_CACHE === '1') {
     try { return await readFile(cached, 'utf8'); } catch { /* not cached yet */ }
@@ -37,7 +37,7 @@ export async function getText(url: string, opts: { accept?: string } = {}): Prom
   await politeWait(url);
   const res = await fetch(url, {
     headers: { 'user-agent': UA, accept: opts.accept ?? '*/*' },
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
   });
   if (!res.ok) throw new FetchError(url, res.status);
   const body = await res.text();
