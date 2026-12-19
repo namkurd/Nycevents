@@ -417,6 +417,24 @@ button.pill[aria-pressed="true"] { border-color: currentColor; }
     if (!r.ok) throw new Error(`${path}: ${r.status}`);
     return r.json();
   }
+  // Full descriptions live in a per-week file, loaded the first time an event from that week is opened.
+  const descCache = new Map();
+  function descsFor(file) {
+    if (!descCache.has(file)) descCache.set(file, getJSON(file).then(p => p.descs || {}).catch(() => { descCache.delete(file); return {}; }));
+    return descCache.get(file);
+  }
+  async function fullDescription(e) {
+    const day = e.ongoing ? (e.ongoing.from > today() ? e.ongoing.from : today()) : dayOf(e);
+    for (const w of weeksFor(day, e.ongoing ? e.ongoing.to : day)) {
+      if (!w.descFile) continue;
+      const d = (await descsFor(w.descFile))[e.id];
+      if (d) return d;
+    }
+    return null;
+  }
+  function descBody(e, text) {
+    return [text, /(\.\.\.|…)\s*$/.test(text) ? el('a', { class: 'more-link', href: e.url, target: '_blank', rel: 'noopener', text: ' Read the full description ↗' }) : null].filter(Boolean);
+  }
   function weeksFor(from, to) { return (S.index?.weeks || []).filter(w => w.to >= from && w.from <= to); }
   async function ensureWeeks(from, to) {
     const tasks = [];
@@ -1096,8 +1114,7 @@ button.pill[aria-pressed="true"] { border-color: currentColor; }
       el('div', { class: 'actions top' },
         el('a', { class: 'btn primary', href: googleUrl(e), target: '_blank', rel: 'noopener', text: 'Add to Google Calendar' }),
         el('a', { class: 'btn', href: e.url, target: '_blank', rel: 'noopener', text: 'Go to Event Page' })),
-      e.description ? el('div', { class: 'desc' }, e.description,
-        /(\.\.\.|…)\s*$/.test(e.description) ? el('a', { class: 'more-link', href: e.url, target: '_blank', rel: 'noopener', text: ' Read the full description ↗' }) : null) : null,
+      e.description ? el('div', { class: 'desc' }, ...descBody(e, e.description)) : null,
       el('div', { class: 'section-label', text: 'Your plan' }),
       el('div', { class: 'status three' }, statusBtn('interested', 'Interested'), statusBtn('going', 'Going'), el('button', { class: 'pass', 'aria-pressed': String(mine.s === 'pass'), disabled: !S.canWrite, title: 'Hide this for both of you and show fewer like it', onclick: () => { const undo = mine.s === 'pass'; setMark(e, { s: undo ? undefined : 'pass', n: myMark(e.id)?.n }); if (!undo) { closeDrawer(); toast('Hidden. Similar events will rank lower.'); } }, text: 'Not for us' })),
       note,
@@ -1110,6 +1127,12 @@ button.pill[aria-pressed="true"] { border-color: currentColor; }
     );
     const scrim = el('div', { class: 'scrim', onclick: closeDrawer });
     $('#layer').append(scrim, d);
+    if (e.description && /…\s*$/.test(e.description) && !e.pickedBy.length) {
+      fullDescription(e).then(full => {
+        const box = d.querySelector('.desc');
+        if (full && box && openId === e.id && full.length > e.description.length) { e.description = full; box.replaceChildren(...descBody(e, full)); }
+      });
+    }
     if (keepNote) note.focus(); else d.querySelector('.close').focus();
   }
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeDrawer(); });

@@ -24,7 +24,6 @@ import { Event, HIDE_REASONS, type CollectResult, type RawEvent, type SourceId }
 import { buildStops, loadStops } from './transit/build-stops.ts';
 import { homeConfig, scoreTransit } from './transit/home.ts';
 import { withStatedPrice } from './lib/price.ts';
-import { enrichTeasers } from './enrich.ts';
 
 
 const ROOT = process.cwd();
@@ -53,6 +52,18 @@ function venueIndex(locations: Map<number, FomoLocation>, fomoEvents: RawEvent[]
  *   { venues: { v0: Venue }, events: LeanEvent[], ongoing: LeanEvent[] }
  *   LeanEvent = Event minus venue/sources, plus v (venue key), src (source ids), links? ({ id: url })
  */
+const SHORT_DESC = 110;
+const isShortened = (e: Event) => !!e.description && !isPick(e) && e.description.length > SHORT_DESC;
+
+/**
+ * Full descriptions for the events whose week-file description was shortened, by event id.
+ * Written per week as events-<week>-desc.json; the page loads it only when an event is opened.
+ */
+export function fullDescs(list: Event[]): Record<string, string> {
+  return Object.fromEntries(list.filter(isShortened).map(e => [e.id, e.description!]));
+}
+export const descFileOf = (week: string) => `events-${week}-desc.json`;
+
 export function leanWeek(list: Event[]) {
   const venues: Record<string, Event['venue']> = {};
   const vkey = new Map<string, string>();
@@ -61,7 +72,7 @@ export function leanWeek(list: Event[]) {
     if (!vkey.has(k)) { const id = `v${vkey.size}`; vkey.set(k, id); venues[id] = e.venue; }
     const links = Object.fromEntries(e.sources.filter(s => s.url !== e.url).map(s => [s.id, s.url]));
     const { venue: _v, sources, description, tags, pickedBy, allDay, price, score: sc, ...rest } = e;
-    const desc = description && !isPick(e) && description.length > 110 ? `${description.slice(0, 109).replace(/\s+\S*$/, '')}…` : description;
+    const desc = isShortened(e) ? `${description!.slice(0, SHORT_DESC - 1).replace(/\s+\S*$/, '')}…` : description;
     // Defaults are omitted to save space: pickedBy [], allDay false, price unknown, score 0.
     return {
       ...rest,
@@ -133,13 +144,6 @@ export async function run(): Promise<void> {
   const fomoEvents = results.find(r => r.source === 'fomo')?.events ?? [];
   const { events: merged, merged: foldCount } = dedupe([...ordered, ...extracted.events], venueIndex(locations, fomoEvents));
 
-  // Teaser descriptions ("…"): read the fuller summary from each event's own page (next 14 days).
-  if (process.env.NYC_SKIP_ENRICH !== '1') {
-    const t0 = Date.now();
-    const r = await enrichTeasers(merged, { from: today, to: addDays(today, 13) });
-    console.log(`descriptions ${r.improved} teasers lengthened from ${r.tried} event pages on ${r.hosts} sites in ${Math.round((Date.now() - t0) / 1000)}s${r.stoppedEarly ? ' (time budget reached)' : ''}`);
-  }
-
   // Transit + score + id + validation.
   const home = homeConfig();
   let stops = home ? await loadStops(ROOT) : null;
@@ -184,7 +188,7 @@ export async function run(): Promise<void> {
   // Week files: dated events in their week; ongoing runs listed once per week they overlap.
   // Hidden-by-default events (fitness, brand pop-ups) go in a separate "-hidden" file the page loads on demand.
   await mkdir(join(ROOT, 'dist'), { recursive: true });
-  const weeks: { week: string; from: string; to: string; file: string; hiddenFile: string; events: number; ongoing: number; hidden: number; bytes: number }[] = [];
+  const weeks: { week: string; from: string; to: string; file: string; hiddenFile: string; descFile: string; events: number; ongoing: number; hidden: number; bytes: number }[] = [];
   const weekKeys = [...new Set(Array.from({ length: DAYS }, (_, i) => isoWeek(addDays(today, i))))];
   const generatedAt = new Date().toISOString();
   for (const wk of weekKeys) {
@@ -199,7 +203,9 @@ export async function run(): Promise<void> {
     const body = JSON.stringify({ format: 2, week: wk, from: ws, to: we, generatedAt, ...leanWeek(shown) });
     await writeFile(join(ROOT, 'dist', file), body);
     await writeFile(join(ROOT, 'dist', hiddenFile), JSON.stringify({ format: 2, week: wk, from: ws, to: we, generatedAt, ...leanWeek(hidden) }));
-    weeks.push({ week: wk, from: ws, to: we, file, hiddenFile, events: shown.filter(e => !e.ongoing).length, ongoing: shown.filter(e => e.ongoing).length, hidden: hidden.length, bytes: Buffer.byteLength(body) });
+    const descFile = descFileOf(wk);
+    await writeFile(join(ROOT, 'dist', descFile), JSON.stringify({ format: 2, week: wk, descs: fullDescs(inWeek) }));
+    weeks.push({ week: wk, from: ws, to: we, file, hiddenFile, descFile, events: shown.filter(e => !e.ongoing).length, ongoing: shown.filter(e => e.ongoing).length, hidden: hidden.length, bytes: Buffer.byteLength(body) });
   }
 
   const counts = {

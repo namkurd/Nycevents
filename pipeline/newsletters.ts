@@ -9,7 +9,7 @@
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { leanWeek, liteBody, LITE_FILE } from './build.ts';
+import { descFileOf, fullDescs, leanWeek, liteBody, LITE_FILE } from './build.ts';
 import { collectSubstack } from './collectors/substack.ts';
 import { sameEvent } from './dedupe.ts';
 import { eventId, normKey } from './lib/text.ts';
@@ -26,7 +26,7 @@ interface WeekFile { format: 2; week: string; from: string; to: string; generate
 interface IndexFile {
   generatedAt: string; window: { from: string; to: string };
   sources: Record<string, { ok: boolean; count: number; error?: string; notes?: string[]; lastSuccess?: string }>;
-  weeks: { week: string; from: string; to: string; file: string; hiddenFile: string; events: number; ongoing: number; hidden: number; bytes: number }[];
+  weeks: { week: string; from: string; to: string; file: string; hiddenFile: string; descFile?: string; events: number; ongoing: number; hidden: number; bytes: number }[];
   counts: Record<string, unknown>;
 }
 
@@ -102,7 +102,12 @@ async function main() {
     const shown = JSON.parse(await readFile(join(dir, w.file), 'utf8')) as WeekFile;
     const hidden = JSON.parse(await readFile(join(dir, w.hiddenFile), 'utf8')) as WeekFile;
     weeks.set(w.week, { file: w.file, hiddenFile: w.hiddenFile, shown, hidden });
-    for (const e of [...expandWeek(shown), ...expandWeek(hidden)]) pool.set(e.id, e);
+    // Week files carry shortened descriptions; put the full ones back before re-writing them.
+    const descs = w.descFile ? (JSON.parse(await readFile(join(dir, w.descFile), 'utf8').catch(() => '{}')) as { descs?: Record<string, string> }).descs ?? {} : {};
+    for (const e of [...expandWeek(shown), ...expandWeek(hidden)]) {
+      if (descs[e.id]) e.description = descs[e.id];
+      if (!pool.has(e.id) || (e.description?.length ?? 0) > (pool.get(e.id)!.description?.length ?? 0)) pool.set(e.id, e);
+    }
   }
 
   const results: CollectResult[] = [];
@@ -129,6 +134,8 @@ async function main() {
     const body = JSON.stringify({ ...head, ...leanWeek(shown) });
     await writeFile(join(dir, w.file), body);
     await writeFile(join(dir, w.hiddenFile), JSON.stringify({ ...head, ...leanWeek(hidden) }));
+    w.descFile = descFileOf(w.week);
+    await writeFile(join(dir, w.descFile), JSON.stringify({ format: 2, week: w.week, descs: fullDescs(inWeek) }));
     Object.assign(w, { events: shown.filter(e => !e.ongoing).length, ongoing: shown.filter(e => e.ongoing).length, hidden: hidden.length, bytes: Buffer.byteLength(body) });
   }
   await writeFile(join(dir, LITE_FILE), liteBody(all, index.window.from, index.generatedAt));
