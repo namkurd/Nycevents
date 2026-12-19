@@ -64,6 +64,8 @@ export function parseOmr(shows: OmrShow[], from: string, to: string): RawEvent[]
 export async function collectOhMyRockness(root: string, days = 28): Promise<CollectResult> {
   const from = nyToday();
   const shows: OmrShow[] = [];
+  let loaded = 0;
+  let stopped = '';
   await withPage(async page => {
     page.on('response', async r => {
       if (!r.url().includes('/api/shows.json') || r.status() !== 200) return;
@@ -75,15 +77,18 @@ export async function collectOhMyRockness(root: string, days = 28): Promise<Coll
       await page.goto(`https://www.ohmyrockness.com/shows${n > 1 ? `?page=${n}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
       const got = await data;
       if (!got) {
-        if (n === 1 && isChallenge(await page.title(), await page.content())) throw new Error('bot check shown; skipped this run');
-        if (n === 1) throw new Error('show data did not load');
-        break; // later pages are a bonus; keep what we have
+        const challenge = isChallenge(await page.title(), await page.content());
+        if (n === 1) throw new Error(challenge ? 'bot check shown; skipped this run' : 'show data did not load');
+        // Later pages are a bonus: keep what we have, and say why we stopped.
+        stopped = challenge ? `stopped at page ${n}: bot check shown` : `stopped at page ${n}: show data did not arrive in 30s`;
+        break;
       }
+      loaded++;
       await page.waitForTimeout(300); // let the response handler finish reading the body
     }
   });
   if (!shows.length) throw new Error('no show data captured');
   await saveRaw(root, 'ohmyrockness', 'shows.json', JSON.stringify(shows));
   const events = parseOmr(shows, from, addDays(from, days - 1));
-  return { source: 'ohmyrockness', events, notes: [`${shows.length} shows from ${PAGES} pages; ${events.filter(e => e.pickedBy.length).length} recommended`] };
+  return { source: 'ohmyrockness', events, notes: [`${shows.length} shows from ${loaded} of ${PAGES} pages; ${events.filter(e => e.pickedBy.length).length} recommended`, ...(stopped ? [stopped] : [])] };
 }
