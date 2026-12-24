@@ -1,0 +1,160 @@
+{
+  "generatedAt": "2026-12-24T17:29:48.995Z",
+  "window": {
+    "from": "2026-12-24",
+    "to": "2027-01-20"
+  },
+  "hiddenByDefault": [
+    "fitness",
+    "brand-popup",
+    "chain-cinema",
+    "library-program"
+  ],
+  "sources": {
+    "fomo": {
+      "ok": true,
+      "count": 25576,
+      "notes": [
+        "fomo export 2026-12-24T16:43:08.145056+01:00",
+        "29308 fomo records in 58 chunks"
+      ],
+      "lastSuccess": "2026-12-24T17:28:49.982Z"
+    },
+    "nycforfree": {
+      "ok": true,
+      "count": 45,
+      "notes": [],
+      "lastSuccess": "2026-12-24T17:28:50.120Z"
+    },
+    "skint": {
+      "ok": true,
+      "count": 69,
+      "notes": [
+        "3 posts; rules read 61/61 entries"
+      ],
+      "lastSuccess": "2026-12-24T17:28:50.670Z"
+    },
+    "fieldnotes": {
+      "ok": false,
+      "count": 0,
+      "error": "GET https://fieldnotesnyc.substack.com/feed -> 403"
+    },
+    "cityhappenings": {
+      "ok": false,
+      "count": 0,
+      "error": "GET https://cityhappenings.substack.com/feed -> 403"
+    },
+    "readingthecity": {
+      "ok": false,
+      "count": 0,
+      "error": "GET https://readingthecity.substack.com/feed -> 403"
+    },
+    "ohmyrockness": {
+      "ok": false,
+      "count": 0,
+      "error": "no show data captured"
+    },
+    "thoughtgallery": {
+      "ok": true,
+      "count": 121,
+      "notes": [],
+      "lastSuccess": "2026-12-24T17:29:26.961Z"
+    },
+    "curated": {
+      "ok": true,
+      "count": 15,
+      "notes": [
+        "7 free-night rules"
+      ],
+      "lastSuccess": "2026-12-24T17:29:26.971Z"
+    },
+    "local": {
+      "ok": true,
+      "count": 16,
+      "notes": [
+        "lunatico 6",
+        "farm-one 5",
+        "kvartira 5"
+      ],
+      "lastSuccess": "2026-12-24T17:29:41.185Z"
+    }
+  },
+  "weeks": [
+    {
+      "week": "2026-W52",
+      "from": "2026-12-21",
+      "to": "2026-12-27",
+      "file": "events-2026-W52.json",
+      "hiddenFile": "events-2026-W52-hidden.json",
+      "descFile": "events-2026-W52-desc.json",
+      "events": 1822,
+      "ongoing": 600,
+      "hidden": 967,
+      "bytes": 1138040
+    },
+    {
+      "week": "2026-W53",
+      "from": "2026-12-28",
+      "to": "2027-01-03",
+      "file": "events-2026-W53.json",
+      "hiddenFile": "events-2026-W53-hidden.json",
+      "descFile": "events-2026-W53-desc.json",
+      "events": 3262,
+      "ongoing": 707,
+      "hidden": 2240,
+      "bytes": 1812693
+    },
+    {
+      "week": "2027-W01",
+      "from": "2027-01-04",
+      "to": "2027-01-10",
+      "file": "events-2027-W01.json",
+      "hiddenFile": "events-2027-W01-hidden.json",
+      "descFile": "events-2027-W01-desc.json",
+      "events": 3485,
+      "ongoing": 489,
+      "hidden": 2131,
+      "bytes": 1808320
+    },
+    {
+      "week": "2027-W02",
+      "from": "2027-01-11",
+      "to": "2027-01-17",
+      "file": "events-2027-W02.json",
+      "hiddenFile": "events-2027-W02-hidden.json",
+      "descFile": "events-2027-W02-desc.json",
+      "events": 3527,
+      "ongoing": 424,
+      "hidden": 2093,
+      "bytes": 1784156
+    },
+    {
+      "week": "2027-W03",
+      "from": "2027-01-18",
+      "to": "2027-01-24",
+      "file": "events-2027-W03.json",
+      "hiddenFile": "events-2027-W03-hidden.json",
+      "descFile": "events-2027-W03-desc.json",
+      "events": 1237,
+      "ongoing": 362,
+      "hidden": 869,
+      "bytes": 772928
+    }
+  ],
+  "lite": "lite.json",
+  "counts": {
+    "collected": 25842,
+    "afterDedupe": 22499,
+    "mergedDuplicates": 3343,
+    "invalidDropped": 0,
+    "picks": 319,
+    "hiddenByDefault": {
+      "fitness": 5829,
+      "brand-popup": 64,
+      "chain-cinema": 215,
+      "library-program": 2913
+    },
+    "transitTier1": 0,
+    "transitTier2": 0
+  }
+}
